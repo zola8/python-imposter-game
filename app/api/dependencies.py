@@ -2,7 +2,7 @@ import logging
 
 from fastapi import HTTPException
 
-import state
+from game import state
 
 logger = logging.getLogger(__name__)
 

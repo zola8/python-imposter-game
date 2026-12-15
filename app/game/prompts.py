@@ -1,6 +1,6 @@
 import logging
 
-from config import CharacterConfig
+from core.config import CharacterConfig
 
 logger = logging.getLogger(__name__)
 

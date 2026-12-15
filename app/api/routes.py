@@ -4,8 +4,8 @@ import uuid
 from fastapi import APIRouter
 from fastapi import Depends
 
-import engine
-import state
+from game import engine
+from game import state
 from api.dependencies import get_game
 from api.schemas import AccuseRequest
 from api.schemas import AccuseResponse

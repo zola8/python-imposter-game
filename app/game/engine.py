@@ -17,11 +17,11 @@ import logging
 import random
 from typing import Any
 
-from agents import AgentFactory
-from agents import BaseAgent
-from config import CharacterConfig
-from config import DIFFICULTY_CONFIG
-from config import GameConfig
+from core.config import CharacterConfig
+from core.config import DIFFICULTY_CONFIG
+from core.config import GameConfig
+from game.agents import AgentFactory
+from game.agents import BaseAgent
 
 logger = logging.getLogger(__name__)
 

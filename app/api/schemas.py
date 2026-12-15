@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from pydantic import Field
 
-from config import GameConfig
+from core.config import GameConfig
 from core.types import Message
 
 

@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from api.debug import router as debug_router
 from api.routes import router
-from config import configure_logging
+from core.config import configure_logging
 
 configure_logging()
 

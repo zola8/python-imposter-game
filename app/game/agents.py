@@ -4,9 +4,9 @@ from abc import ABC
 from abc import abstractmethod
 from typing import Any
 
-from config import CharacterConfig
+from core.config import CharacterConfig
 from core.types import Message
-from prompts import build_system_prompt
+from game.prompts import build_system_prompt
 
 logger = logging.getLogger(__name__)
 
