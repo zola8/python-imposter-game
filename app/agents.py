@@ -3,10 +3,18 @@ import logging
 from abc import ABC
 from abc import abstractmethod
 from typing import Any
+from typing import TypedDict
 
 from config import CharacterConfig
+from prompts import build_system_prompt
 
 logger = logging.getLogger(__name__)
+
+
+class Message(TypedDict):
+    """A single message in a conversation history. """
+    role: str  # "user", "assistant", or "system"
+    content: str
 
 
 class BaseAgent(ABC):
@@ -14,7 +22,7 @@ class BaseAgent(ABC):
 
     def __init__(self, config: CharacterConfig):
         self.config = config
-        self.conversation_history: list[dict[str, str]] = []
+        self.conversation_history: list[Message] = []
         logger.info(
             "Initialized agent '%s' with role '%s' using model '%s'",
             config.name, config.role, config.model
@@ -36,21 +44,19 @@ class BaseAgent(ABC):
 
     def add_to_history(self, role: str, content: str) -> None:
         """Add a message to the conversation history."""
-        self.conversation_history.append({"role": role, "content": content})
-        logger.debug("Added to %s's history: %s", self.config.name, role)
+        message: Message = {"role": role, "content": content}
+        self.conversation_history.append(message)
+        logger.debug(
+            "Added to %s's history: role=%s, content_length=%d",
+            self.config.name, role, len(content)
+        )
 
     def get_system_prompt(self) -> str:
-        """Build the system prompt for this agent."""
-        base_prompt = f"""You are {self.config.name}, a {self.config.role}.
-Your persona: {self.config.persona}
-Behavior style: {self.config.behavior_style}
+        """Build the system prompt for this agent.
 
-Stay in character. Respond concisely and naturally."""
-
-        if self.config.is_imposter:
-            base_prompt += "\n\nYou are the imposter. You must lie to deflect suspicion."
-
-        return base_prompt
+        Delegates to prompts.py for the actual template.
+        """
+        return build_system_prompt(self.config)
 
 
 class DummyAgent(BaseAgent):
@@ -67,14 +73,23 @@ class DummyAgent(BaseAgent):
         await asyncio.sleep(0.5)
 
         if self.config.is_imposter:
-            response = f"[{self.config.name} nervously] I... I don't know what you're talking about. I was just doing my job."
+            response = (
+                f"[{self.config.name} nervously] I... I don't know what "
+                f"you're talking about. I was just doing my job."
+            )
         else:
-            response = f"[{self.config.name}] That's an interesting question. Let me think... I believe the answer is straightforward."
+            response = (
+                f"[{self.config.name}] That's an interesting question. "
+                f"Let me think... I believe the answer is straightforward."
+            )
 
         self.add_to_history("user", question)
         self.add_to_history("assistant", response)
 
-        logger.debug("DummyAgent '%s' response: %s", self.config.name, response)
+        logger.debug(
+            "DummyAgent '%s' response: %s",
+            self.config.name, response[:80]
+        )
         return response
 
 

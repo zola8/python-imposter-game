@@ -11,6 +11,7 @@ from api.schemas import AccuseRequest
 from api.schemas import AccuseResponse
 from api.schemas import AskRequest
 from api.schemas import AskResponse
+from api.schemas import CharacterInfo
 from api.schemas import StartRequest
 from api.schemas import StartResponse
 
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/api/game", tags=["game"])
 logger = logging.getLogger(__name__)
 
 
-@router.post("/api/game/start", response_model=StartResponse)
+@router.post("/start", response_model=StartResponse)
 async def start_game(req: StartRequest) -> StartResponse:
     """Start a new game with optional configuration."""
     game_id = str(uuid.uuid4())
@@ -29,10 +30,15 @@ async def start_game(req: StartRequest) -> StartResponse:
     await state.save(game_id, game)
 
     logger.info("Game '%s' created and saved", game_id)
-    return StartResponse(game_id=game_id, scene=engine.SCENE_INTRO)
+    return StartResponse(
+        game_id=game_id,
+        scene=engine.SCENE_INTRO,
+        characters=[CharacterInfo(**c) for c in game["character_info"]],
+        questions_budget=game["questions_left"]
+    )
 
 
-@router.post("/api/game/{game_id}/ask", response_model=AskResponse)
+@router.post("/{game_id}/ask", response_model=AskResponse)
 async def ask(
     game_id: str,
     req: AskRequest,
@@ -50,7 +56,7 @@ async def ask(
     )
 
 
-@router.post("/api/game/{game_id}/accuse", response_model=AccuseResponse)
+@router.post("/{game_id}/accuse", response_model=AccuseResponse)
 async def accuse(
     game_id: str,
     req: AccuseRequest,
@@ -65,7 +71,7 @@ async def accuse(
     return AccuseResponse(**result)
 
 
-@router.get("/api/game/{game_id}/state")
+@router.get("/{game_id}/state")
 async def game_state(
     game_id: str,
     game: dict = Depends(get_game)
