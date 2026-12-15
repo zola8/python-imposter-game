@@ -20,6 +20,7 @@ from typing import Any
 from core.config import CharacterConfig
 from core.config import DIFFICULTY_CONFIG
 from core.config import GameConfig
+from core.types import CharacterPublicInfo
 from game.agents import AgentFactory
 from game.agents import BaseAgent
 
@@ -81,7 +82,7 @@ def create_game(game_id: str, config: GameConfig | None = None) -> dict[str, Any
     characters = _select_imposter(DEFAULT_CHARACTERS)
 
     agents: dict[str, BaseAgent] = {}
-    character_info: list[dict[str, str]] = []
+    character_info: list[CharacterPublicInfo] = []
 
     for char_config in characters:
         # Apply model override if specified
@@ -92,10 +93,11 @@ def create_game(game_id: str, config: GameConfig | None = None) -> dict[str, Any
         agents[char_config.name] = agent
 
         # Public info for UI
-        character_info.append({
+        char_public: CharacterPublicInfo = {
             "name": char_config.name,
             "role": char_config.role,
-        })
+        }
+        character_info.append(char_public)
 
         logger.info("Created agent for character '%s'", char_config.name)
 

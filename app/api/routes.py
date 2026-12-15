@@ -4,8 +4,6 @@ import uuid
 from fastapi import APIRouter
 from fastapi import Depends
 
-from game import engine
-from game import state
 from api.dependencies import get_game
 from api.schemas import AccuseRequest
 from api.schemas import AccuseResponse
@@ -15,6 +13,8 @@ from api.schemas import CharacterInfo
 from api.schemas import GameStateResponse
 from api.schemas import StartRequest
 from api.schemas import StartResponse
+from game import engine
+from game import state
 
 router = APIRouter(prefix="/api/game", tags=["game"])
 

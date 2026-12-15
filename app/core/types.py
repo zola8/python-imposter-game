@@ -13,3 +13,12 @@ class QuestionTurn(TypedDict):
     question: str
     addressee: str | None
     replies: dict[str, str]
+
+
+class CharacterPublicInfo(TypedDict):
+    """Public character information (no secrets).
+
+    Used by engine to build UI-safe character lists.
+    """
+    name: str
+    role: str
