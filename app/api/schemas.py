@@ -1,19 +1,25 @@
 from pydantic import BaseModel
 
+from config import GameConfig
+
+
+class StartRequest(BaseModel):
+    config: GameConfig | None = None
+
 
 class StartResponse(BaseModel):
     game_id: str
-    scene: str  # intro text shown by the UI
+    scene: str
 
 
 class AskRequest(BaseModel):
     question: str
-    addressee: str | None = None  # character name, or None = "everyone"
+    addressee: str | None = None
 
 
 class AskResponse(BaseModel):
     questions_left: int
-    replies: dict[str, str]  # {character name: reply text}
+    replies: dict[str, str]
 
 
 class AccuseRequest(BaseModel):

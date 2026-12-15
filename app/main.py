@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -5,6 +6,12 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.routes import router
+from config import configure_logging
+
+configure_logging()
+
+logger = logging.getLogger(__name__)
+logger.info("Starting Imposter Game application")
 
 app = FastAPI(title="Imposter Game")
 
