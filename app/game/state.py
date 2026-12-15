@@ -1,27 +1,28 @@
 """In-memory game store. Swap for Redis/DynamoDB later."""
 import asyncio
 import logging
-from typing import Any
+
+from core.types import GameState
 
 logger = logging.getLogger(__name__)
 
-_games: dict[str, dict[str, Any]] = {}
+_games: dict[str, GameState] = {}
 _lock = asyncio.Lock()
 
 
-async def save(game_id: str, game: dict[str, Any]) -> None:
+async def save(game_id: str, game: GameState) -> None:
     """Save game state asynchronously."""
     async with _lock:
         _games[game_id] = game
         logger.debug("Saved game '%s'", game_id)
 
 
-async def load(game_id: str) -> dict[str, Any] | None:
+async def load(game_id: str) -> GameState | None:
     """Load game state asynchronously."""
     return _games.get(game_id)
 
 
-async def list_all() -> dict[str, dict[str, Any]]:
+async def list_all() -> dict[str, GameState]:
     """Return a shallow copy of all games (for debug inspection)."""
     async with _lock:
         return dict(_games)
