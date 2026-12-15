@@ -20,6 +20,7 @@ from typing import Any
 from agents import AgentFactory
 from agents import BaseAgent
 from config import CharacterConfig
+from config import DIFFICULTY_CONFIG
 from config import GameConfig
 
 logger = logging.getLogger(__name__)
@@ -245,4 +246,55 @@ def public_view(game: dict[str, Any]) -> dict[str, Any]:
         "questions_left": game["questions_left"],
         "player_names": list(game["agents"].keys()),
         "conversation_history": game["conversation_history"],
+    }
+
+
+def agent_debug_view(game: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extract serializable debug info for all agents in a game.
+
+    Returns a list of dicts with: name, role, model, is_imposter,
+    behavior_style, history_length, and last few messages.
+    """
+    agents: dict[str, BaseAgent] = game.get("agents", {})
+    result = []
+
+    for name, agent in agents.items():
+        # Grab last 5 messages to avoid huge payloads
+        recent_history = agent.conversation_history[-5:]
+
+        result.append({
+            "name": agent.config.name,
+            "role": agent.config.role,
+            "model": agent.config.model,
+            "persona": agent.config.persona,
+            "behavior_style": agent.config.behavior_style,
+            "is_imposter": agent.config.is_imposter,
+            "history_length": len(agent.conversation_history),
+            "recent_history": recent_history,
+        })
+
+    return result
+
+
+def engine_debug_info() -> dict[str, Any]:
+    """Return engine-level constants and defaults for inspection."""
+    return {
+        "scene_intro": SCENE_INTRO,
+        "default_characters": [
+            {
+                "name": c.name,
+                "role": c.role,
+                "persona": c.persona,
+                "behavior_style": c.behavior_style,
+                "default_model": c.model,
+            }
+            for c in DEFAULT_CHARACTERS
+        ],
+        "difficulty_settings": {
+            d.value: {
+                "questions": s.questions,
+                "imposter_defense": s.imposter_defense,
+            }
+            for d, s in DIFFICULTY_CONFIG.items()
+        },
     }

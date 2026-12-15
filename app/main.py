@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from api.debug import router as debug_router
 from api.routes import router
 from config import configure_logging
 
@@ -20,6 +21,7 @@ STATIC_DIR = BASE_DIR / "static"
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(router)
+app.include_router(debug_router)
 
 
 @app.get("/")
