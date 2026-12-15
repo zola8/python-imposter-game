@@ -2,6 +2,7 @@ from pydantic import BaseModel
 from pydantic import Field
 
 from config import GameConfig
+from core.types import Message
 
 
 class StartRequest(BaseModel):
@@ -77,7 +78,7 @@ class GameStateResponse(BaseModel):
         ...,
         description="Names of all characters in the game"
     )
-    conversation_history: list[dict[str, str]] = Field(
+    conversation_history: list[Message] = Field(
         default_factory=list,
         description="History of questions and replies"
     )

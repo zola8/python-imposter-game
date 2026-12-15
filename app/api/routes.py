@@ -12,6 +12,7 @@ from api.schemas import AccuseResponse
 from api.schemas import AskRequest
 from api.schemas import AskResponse
 from api.schemas import CharacterInfo
+from api.schemas import GameStateResponse
 from api.schemas import StartRequest
 from api.schemas import StartResponse
 
@@ -71,11 +72,11 @@ async def accuse(
     return AccuseResponse(**result)
 
 
-@router.get("/{game_id}/state")
+@router.get("/{game_id}/state", response_model=GameStateResponse)
 async def game_state(
     game_id: str,
     game: dict = Depends(get_game)
-) -> dict:
+) -> GameStateResponse:
     """Get public game state."""
     logger.debug("Returning public view for game '%s'", game_id)
-    return engine.public_view(game)
+    return GameStateResponse(**engine.public_view(game))

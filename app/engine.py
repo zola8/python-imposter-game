@@ -62,10 +62,7 @@ DEFAULT_CHARACTERS: list[CharacterConfig] = [
 
 
 def _select_imposter(characters: list[CharacterConfig]) -> list[CharacterConfig]:
-    """Randomly assign imposter role to one character.
-
-    Returns a new list with is_imposter set on exactly one character.
-    """
+    """Randomly assign imposter role to one character."""
     chars = [c.model_copy() for c in characters]
     imposter_idx = random.randint(0, len(chars) - 1)
     chars[imposter_idx].is_imposter = True
@@ -74,25 +71,15 @@ def _select_imposter(characters: list[CharacterConfig]) -> list[CharacterConfig]
 
 
 def create_game(game_id: str, config: GameConfig | None = None) -> dict[str, Any]:
-    """Create a new game instance.
-
-    Args:
-        game_id: Unique identifier for the game
-        config: Optional game configuration (uses defaults if None)
-
-    Returns:
-        Initial game state dictionary
-    """
+    """Create a new game instance. """
     if config is None:
         config = GameConfig()
         logger.info("Using default game configuration")
     else:
         logger.info("Using custom game configuration: difficulty=%s", config.difficulty)
 
-    # Randomly assign imposter
     characters = _select_imposter(DEFAULT_CHARACTERS)
 
-    # Create agents for each character
     agents: dict[str, BaseAgent] = {}
     character_info: list[dict[str, str]] = []
 

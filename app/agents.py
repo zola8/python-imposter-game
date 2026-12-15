@@ -3,18 +3,12 @@ import logging
 from abc import ABC
 from abc import abstractmethod
 from typing import Any
-from typing import TypedDict
 
 from config import CharacterConfig
+from core.types import Message
 from prompts import build_system_prompt
 
 logger = logging.getLogger(__name__)
-
-
-class Message(TypedDict):
-    """A single message in a conversation history. """
-    role: str  # "user", "assistant", or "system"
-    content: str
 
 
 class BaseAgent(ABC):
