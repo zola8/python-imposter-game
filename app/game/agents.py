@@ -42,17 +42,20 @@ class BaseAgent(ABC):
 
 
 class DummyAgent(BaseAgent):
-    """Dummy agent for testing - returns canned responses."""
+    """Dummy agent for testing — returns canned responses without LLM."""
 
     async def respond(self, question: str, context: dict[str, Any]) -> str:
-        """Return a dummy response based on character type."""
         logger.info(
-            "DummyAgent '%s' responding to question: %s",
-            self.config.name, question[:50]
+            "DummyAgent '%s' responding to: %s (has_context=%s)",
+            self.config.name, question[:50], "last_replies" in context,
         )
+        await asyncio.sleep(0.3)
 
-        # Simulate processing delay
-        await asyncio.sleep(0.5)
+        # Show awareness of other characters
+        if "last_replies" in context and context["last_replies"]:
+            other_names = [n for n in context["last_replies"].keys() if n != self.config.name]
+            if other_names:
+                logger.info("DummyAgent '%s' aware of: %s", self.config.name, other_names)
 
         if self.config.is_imposter:
             response = (
@@ -67,11 +70,6 @@ class DummyAgent(BaseAgent):
 
         self.add_to_history("user", question)
         self.add_to_history("assistant", response)
-
-        logger.debug(
-            "DummyAgent '%s' response: %s",
-            self.config.name, response[:80]
-        )
         return response
 
 

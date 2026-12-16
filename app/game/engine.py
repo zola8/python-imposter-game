@@ -110,6 +110,7 @@ async def ask(
         logger.warning("No questions left for game '%s'", game["game_id"])
         return {"replies": {}, "error": "No questions remaining"}
 
+    # Determine which agents to query
     agents: dict[str, BaseAgent] = game["agents"]
 
     if addressee is None:
@@ -127,12 +128,20 @@ async def ask(
         "conversation_history": game["conversation_history"],
     }
 
+    # For cross-character awareness, we need to get replies first, then inject them
+    # But that breaks parallel execution. Instead, we'll pass the last turn's replies.
+    if game["conversation_history"]:
+        last_turn = game["conversation_history"][-1]
+        if last_turn["type"] == "question":
+            context["last_replies"] = last_turn["replies"]
+
     tasks = [agent.respond(question, context) for agent in target_agents.values()]
     logger.debug("Launching %d parallel agent tasks", len(tasks))
     responses = await asyncio.gather(*tasks)
 
     replies: dict[str, str] = dict(zip(target_agents.keys(), responses))
 
+    # Update game state
     game["questions_left"] -= 1
 
     turn: QuestionTurn = {

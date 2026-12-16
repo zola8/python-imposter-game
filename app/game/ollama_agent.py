@@ -43,23 +43,14 @@ class OllamaAgent(BaseAgent):
         )
 
     async def respond(self, question: str, context: dict[str, Any]) -> str:
-        """Generate a response by calling Ollama.
-
-        Args:
-            question: The player's question
-            context: Game context (currently unused, reserved for future
-                     cross-character awareness)
-
-        Returns:
-            The character's response text, or a fallback on error
-        """
+        """Generate a response by calling Ollama."""
         logger.info(
             "OllamaAgent '%s' calling model '%s' for question: %s",
             self.config.name, self.config.model, question[:50],
         )
 
         # Build the messages array for Ollama
-        messages = self._build_messages(question)
+        messages = self._build_messages(question, context)
 
         try:
             response = await asyncio.wait_for(
@@ -103,32 +94,45 @@ class OllamaAgent(BaseAgent):
             )
             return self._fallback_response("had an unexpected issue")
 
-    def _build_messages(self, question: str) -> list[Message]:
+    def _build_messages(self, question: str, context: dict[str, Any]) -> list[Message]:
         """Build the messages array for the Ollama chat API.
 
-        Structure:
-        1. System prompt (persona + imposter instructions)
-        2. Truncated conversation history (last N messages)
-        3. Current question as final user message
+        Includes other characters' recent replies for cross-character awareness.
         """
         messages: list[Message] = []
 
         # 1. System prompt first
         system_prompt = self.get_system_prompt()
+
+        # 2. Add cross-character context if available
+        if "last_replies" in context and context["last_replies"]:
+            other_replies = context["last_replies"]
+            # Filter out this agent's own reply from last turn
+            other_replies_text = "\n".join([
+                f"- {name}: {reply}"
+                for name, reply in other_replies.items()
+                if name != self.config.name
+            ])
+
+            if other_replies_text:
+                system_prompt += f"\n\nOTHER CHARACTERS SAID IN THE LAST ROUND:\n{other_replies_text}"
+                system_prompt += "\n\nYou can reference, agree with, or contradict these statements based on your knowledge."
+
         messages.append({"role": "system", "content": system_prompt})
 
-        # 2. Conversation history (truncated to avoid token bloat)
+        # 3. Conversation history (truncated)
         history = self.conversation_history[-self.MAX_HISTORY_MESSAGES:]
         messages.extend(history)
 
-        # 3. Current question
+        # 4. Current question
         messages.append({"role": "user", "content": question})
 
         logger.debug(
-            "Built %d messages for '%s' (history=%d)",
-            len(messages), self.config.name, len(history),
+            "Built %d messages for '%s' (history=%d, has_context=%s)",
+            len(messages), self.config.name, len(history), "last_replies" in context,
         )
         return messages
+
 
     def _fallback_response(self, reason: str) -> str:
         """Return an in-character fallback when the LLM call fails.
