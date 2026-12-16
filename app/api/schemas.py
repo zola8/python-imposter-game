@@ -18,6 +18,10 @@ class CharacterInfo(BaseModel):
     """Public information about a character (no secrets)."""
     name: str
     role: str
+    opening_statement: str = Field(
+        ...,
+        description="The character's initial alibi statement",
+    )
 
 
 class StartResponse(BaseModel):

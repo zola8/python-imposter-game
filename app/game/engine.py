@@ -54,6 +54,7 @@ def create_game(
         char_public: CharacterPublicInfo = {
             "name": char_config.name,
             "role": char_config.role,
+            "opening_statement": char_config.opening_statement,
         }
         character_info.append(char_public)
         logger.info("Created agent for character '%s'", char_config.name)
@@ -80,7 +81,10 @@ def create_game(
 
 def _select_imposter(characters: list[CharacterConfig]) -> list[CharacterConfig]:
     """Randomly assign imposter role to one character."""
-    chars = [c.model_copy() for c in characters]
+    # Clear all existing imposter flags
+    chars = [c.model_copy(update={"is_imposter": False}) for c in characters]
+
+    # Randomly select one
     imposter_idx = random.randint(0, len(chars) - 1)
     chars[imposter_idx].is_imposter = True
     logger.info("Selected imposter: %s", chars[imposter_idx].name)
@@ -185,11 +189,7 @@ def public_view(game: GameState) -> dict[str, Any]:
 
 
 def agent_debug_view(game: GameState) -> list[dict[str, Any]]:
-    """Extract serializable debug info for all agents in a game.
-
-    Returns a list of dicts with: name, role, model, is_imposter,
-    behavior_style, history_length, and last few messages.
-    """
+    """Extract serializable debug info for all agents in a game."""
     agents: dict[str, BaseAgent] = game.get("agents", {})
     result: list[dict[str, Any]] = []
 
@@ -202,6 +202,9 @@ def agent_debug_view(game: GameState) -> list[dict[str, Any]]:
             "persona": agent.config.persona,
             "behavior_style": agent.config.behavior_style,
             "is_imposter": agent.config.is_imposter,
+            "knowledge": agent.config.knowledge,
+            "guilty_knowledge": agent.config.guilty_knowledge,
+            "opening_statement": agent.config.opening_statement,
             "history_length": len(agent.conversation_history),
             "recent_history": recent_history,
         })

@@ -20,6 +20,7 @@ class CharacterPublicInfo(TypedDict):
     """Public character information (no secrets)."""
     name: str
     role: str
+    opening_statement: str
 
 
 class QuestionTurn(TypedDict):

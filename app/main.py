@@ -1,8 +1,6 @@
 import logging
-import os
 from pathlib import Path
 
-from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,9 +12,6 @@ from core.config import configure_logging
 configure_logging()
 logger = logging.getLogger(__name__)
 logger.info("Starting Imposter Game application")
-
-# load_dotenv()
-# OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY")
 
 app = FastAPI(title="Imposter Game")
 

@@ -78,6 +78,18 @@ class CharacterConfig(BaseModel):
         default="neutral",
         description="Communication style: authoritative, defensive, empathetic, etc."
     )
+    knowledge: list[str] = Field(
+        default_factory=list,
+        description="Facts this character knows to be true (their alibi, observations)",
+    )
+    guilty_knowledge: list[str] = Field(
+        default_factory=list,
+        description="Truth the imposter must hide. Empty for innocent characters.",
+    )
+    opening_statement: str = Field(
+        default="",
+        description="Initial alibi statement shown to the player at game start",
+    )
 
 
 logger.info("Configuration module loaded with %d difficulty levels", len(DIFFICULTY_CONFIG))

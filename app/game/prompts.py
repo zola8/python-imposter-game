@@ -6,38 +6,66 @@ logger = logging.getLogger(__name__)
 
 
 def build_system_prompt(config: CharacterConfig) -> str:
-    """Build the system prompt for a character agent."""
+    """Build the system prompt for a character agent.
+
+    Includes persona, knowledge, and (for the imposter) the truth they must hide.
+    """
     logger.debug("Building system prompt for character '%s'", config.name)
 
-    base_prompt = f"""You are {config.name}, a {config.role}.
+    # --- Base persona ---
+    sections: list[str] = [
+        f"You are {config.name}, a {config.role}.",
+        "",
+        f"PERSONA: {config.persona}",
+        f"BEHAVIOR STYLE: {config.behavior_style}",
+    ]
 
-PERSONA: {config.persona}
-BEHAVIOR STYLE: {config.behavior_style}
+    # --- Knowledge (what they claim to know) ---
+    if config.knowledge:
+        sections.append("")
+        sections.append("YOUR KNOWLEDGE (the facts you know to be true):")
+        for fact in config.knowledge:
+            sections.append(f"- {fact}")
 
-RULES:
-- Stay in character at all times
-- Respond concisely and naturally (1-3 sentences)
-- Only reference knowledge you actually have
-- If asked something you don't know, admit it honestly
-- Never break character or mention you are an AI"""
+    # --- Guilty knowledge (imposter only) ---
+    if config.is_imposter and config.guilty_knowledge:
+        sections.append("")
+        sections.append("THE TRUTH (you committed the crime — you must NEVER reveal this):")
+        for fact in config.guilty_knowledge:
+            sections.append(f"- {fact}")
 
+    # --- Rules ---
+    sections.extend([
+        "",
+        "RULES:",
+        "- Stay in character at all times",
+        "- Respond concisely and naturally (1-3 sentences)",
+        "- Base your answers ONLY on your knowledge above",
+        "- If asked about something not in your knowledge, honestly say you don't know",
+        "- Never break character or mention you are an AI",
+    ])
+
+    # --- Role-specific instructions ---
     if config.is_imposter:
-        base_prompt += """
-
-IMPORTANT: You are THE IMPOSTER. You committed the crime.
-- You must lie when your guilt would be exposed
-- Deflect blame subtly when possible
-- Don't always deny - admit small things to seem credible
-- If accused directly, become defensive but never confess
-- Your goal is to avoid being identified"""
+        sections.extend([
+            "",
+            "AS THE IMPOSTER:",
+            "- Your 'knowledge' above is your COVER STORY — defend it consistently",
+            "- Never reveal anything from 'THE TRUTH' section",
+            "- If questioned about the truth, deflect or deny based on your cover story",
+            "- You may cast subtle doubt on others, but don't overdo it",
+            "- Admit small, harmless things to seem credible",
+        ])
     else:
-        base_prompt += """
+        sections.extend([
+            "",
+            "AS AN INNOCENT:",
+            "- Tell the truth based on your knowledge",
+            "- Be helpful to the investigation",
+            "- If you noticed something suspicious, share it honestly",
+        ])
 
-You are INNOCENT. Tell the truth based on what you know.
-- Be helpful to the investigation
-- Share what you observed honestly"""
-
-    return base_prompt
+    return "\n".join(sections)
 
 
 def build_director_prompt(theme: str, difficulty: str) -> str:
