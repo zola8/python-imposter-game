@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 from pydantic import Field
+from pydantic import field_validator
 
 from core.config import GameConfig
 from core.types import Message
@@ -40,6 +41,14 @@ class AskRequest(BaseModel):
         default=None,
         description="Character name to address, or None for 'everyone'"
     )
+
+    @field_validator("addressee", mode="before")
+    @classmethod
+    def normalize_addressee(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        return v if v else None
 
 
 class AskResponse(BaseModel):

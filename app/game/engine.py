@@ -90,16 +90,7 @@ async def ask(
     question: str,
     addressee: str | None,
 ) -> dict[str, Any]:
-    """Handle one player question.
-
-    Args:
-        game: Current game state
-        question: The player's question
-        addressee: Character name, or None = "everyone"
-
-    Returns:
-        Dictionary with replies from addressed agents
-    """
+    """Handle one player question."""
     logger.info(
         "Processing question for game '%s': addressee=%s, question=%s",
         game["game_id"], addressee, question[:50],
