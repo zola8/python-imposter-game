@@ -24,16 +24,7 @@ class BaseAgent(ABC):
 
     @abstractmethod
     async def respond(self, question: str, context: dict[str, Any]) -> str:
-        """
-        Generate a response to a question.
-
-        Args:
-            question: The player's question
-            context: Additional context (game state, other characters' responses, etc.)
-
-        Returns:
-            The agent's response text
-        """
+        """Generate a response to a question."""
         pass
 
     def add_to_history(self, role: str, content: str) -> None:
@@ -42,14 +33,11 @@ class BaseAgent(ABC):
         self.conversation_history.append(message)
         logger.debug(
             "Added to %s's history: role=%s, content_length=%d",
-            self.config.name, role, len(content)
+            self.config.name, role, len(content),
         )
 
     def get_system_prompt(self) -> str:
-        """Build the system prompt for this agent.
-
-        Delegates to prompts.py for the actual template.
-        """
+        """Build the system prompt for this agent."""
         return build_system_prompt(self.config)
 
 
@@ -95,6 +83,6 @@ class AgentFactory:
         """Create an agent instance based on configuration."""
         logger.info("Creating agent for character '%s'", config.name)
 
-        # For now, always return DummyAgent
-        # Later, we'll add OllamaAgent, etc.
-        return DummyAgent(config)
+        # Import here to avoid circular imports and allow graceful fallback
+        from game.ollama_agent import OllamaAgent
+        return OllamaAgent(config)

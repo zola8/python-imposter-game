@@ -83,3 +83,27 @@ async def delete_game(game_id: str) -> dict:
         raise HTTPException(status_code=404, detail="game not found")
 
     return {"deleted": game_id}
+
+
+@router.get("/ollama-status")
+async def check_ollama_status() -> dict:
+    """Check if Ollama is running and list available models."""
+    try:
+        from game.ollama_agent import get_client
+        client = get_client()
+
+        # Try to list models
+        response = await client.list()
+        models = [m.model for m in response.get("models", [])]
+
+        return {
+            "status": "ok",
+            "models": models,
+            "count": len(models),
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e),
+            "hint": "Make sure Ollama is running: ollama serve",
+        }

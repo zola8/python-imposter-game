@@ -6,14 +6,7 @@ logger = logging.getLogger(__name__)
 
 
 def build_system_prompt(config: CharacterConfig) -> str:
-    """Build the system prompt for a character agent.
-
-    Args:
-        config: Character configuration including persona and imposter status
-
-    Returns:
-        Complete system prompt string
-    """
+    """Build the system prompt for a character agent."""
     logger.debug("Building system prompt for character '%s'", config.name)
 
     base_prompt = f"""You are {config.name}, a {config.role}.
