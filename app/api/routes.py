@@ -3,6 +3,7 @@ import uuid
 
 from fastapi import APIRouter
 from fastapi import Depends
+from fastapi import HTTPException
 
 from api.dependencies import get_game
 from api.schemas import AccuseRequest
@@ -52,6 +53,9 @@ async def ask(
     logger.info("Processing ask request for game '%s'", game_id)
 
     result = await engine.ask(game, req.question, req.addressee)
+    if result["error"] is not None:
+        raise HTTPException(status_code=400, detail=result["error"])
+
     await state.save(game_id, game)
 
     return AskResponse(

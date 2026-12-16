@@ -31,7 +31,7 @@ class OllamaAgent(BaseAgent):
     """
 
     # Safety limits
-    MAX_HISTORY_MESSAGES = 20  # Keep context window manageable
+    MAX_HISTORY_MESSAGES = 40  # Keep context window manageable
     RESPONSE_TIMEOUT_SECONDS = 60  # LLM calls can be slow
 
     def __init__(self, config: CharacterConfig):

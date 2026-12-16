@@ -44,3 +44,20 @@ class GameState(TypedDict):
     agents: dict[str, "BaseAgent"]
     conversation_history: list[QuestionTurn]
     scene_intro: str
+
+
+class AskResult(TypedDict):
+    """Result of a player question.
+
+    On success: {"replies": {"Captain": "...", "others": "..."}}
+    On error:   {"replies": {}, "error": "No questions remaining"}
+    """
+    replies: dict[str, str]
+    error: str | None
+
+
+class AccuseResult(TypedDict):
+    """Result of a player accusation."""
+    correct: bool
+    imposter: str
+    explanation: str

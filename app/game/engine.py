@@ -7,6 +7,8 @@ from typing import Any
 from core.config import CharacterConfig
 from core.config import DIFFICULTY_CONFIG
 from core.config import GameConfig
+from core.types import AccuseResult
+from core.types import AskResult
 from core.types import CharacterPublicInfo
 from core.types import GameState
 from core.types import PHASE_ENDED
@@ -89,7 +91,7 @@ async def ask(
     game: GameState,
     question: str,
     addressee: str | None,
-) -> dict[str, Any]:
+) -> AskResult:
     """Handle one player question."""
     logger.info(
         "Processing question for game '%s': addressee=%s, question=%s",
@@ -141,19 +143,11 @@ async def ask(
         "Question processed. Questions left: %d. Got %d replies.",
         game["questions_left"], len(replies),
     )
-    return {"replies": replies}
+    return {"replies": replies, "error": None}
 
 
-def accuse(game: GameState, accused: str) -> dict[str, Any]:
-    """Resolve the game with an accusation.
-
-    Args:
-        game: Current game state
-        accused: Name of the accused character
-
-    Returns:
-        Verdict and reveal payload
-    """
+def accuse(game: GameState, accused: str) -> AccuseResult:
+    """Resolve the game with an accusation."""
     logger.info(
         "Accusation in game '%s': accused='%s', imposter='%s'",
         game["game_id"], accused, game["imposter_name"],
@@ -162,7 +156,7 @@ def accuse(game: GameState, accused: str) -> dict[str, Any]:
     correct = accused == game["imposter_name"]
     game["phase"] = PHASE_ENDED
 
-    result = {
+    result: AccuseResult = {
         "correct": correct,
         "imposter": game["imposter_name"],
         "explanation": "TODO: generated reveal text (will be implemented with Director Agent)",
