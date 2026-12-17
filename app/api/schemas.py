@@ -1,9 +1,9 @@
+"""Pydantic schemas for API request/response models."""
 from pydantic import BaseModel
 from pydantic import Field
-from pydantic import field_validator
 
 from core.config import GameConfig
-from core.types import Message
+from core.types import HistoryEntry
 
 
 class StartRequest(BaseModel):
@@ -46,14 +46,6 @@ class AskRequest(BaseModel):
         description="Character name to address, or None for 'everyone'"
     )
 
-    @field_validator("addressee", mode="before")
-    @classmethod
-    def normalize_addressee(cls, v: str | None) -> str | None:
-        if v is None:
-            return None
-        v = v.strip()
-        return v if v else None
-
 
 class AskResponse(BaseModel):
     """Response containing character replies."""
@@ -91,7 +83,7 @@ class GameStateResponse(BaseModel):
         ...,
         description="Names of all characters in the game"
     )
-    conversation_history: list[Message] = Field(
+    conversation_history: list[HistoryEntry] = Field(
         default_factory=list,
         description="History of questions and replies"
     )

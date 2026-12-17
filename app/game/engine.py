@@ -11,6 +11,8 @@ from core.types import AccuseResult
 from core.types import AskResult
 from core.types import CharacterPublicInfo
 from core.types import GameState
+from core.types import HistoryEntry
+from core.types import OpeningStatement
 from core.types import PHASE_ENDED
 from core.types import PHASE_INTERROGATION
 from core.types import QuestionTurn
@@ -26,13 +28,7 @@ def create_game(
     scenario: Scenario,
     config: GameConfig | None = None,
 ) -> GameState:
-    """Create a new game instance from a scenario.
-
-    Args:
-        game_id: Unique identifier
-        scenario: The scenario to play (intro + characters)
-        config: Optional difficulty/model configuration
-    """
+    """Create a new game instance from a scenario."""
     if config is None:
         config = GameConfig()
         logger.info("Using default game configuration")
@@ -61,6 +57,30 @@ def create_game(
 
     imposter_name = next(c.name for c in characters if c.is_imposter)
 
+    # --- Emit opening statements as history entries ---
+    history: list[HistoryEntry] = []
+    for char_config in characters:
+        if not char_config.opening_statement:
+            logger.warning(
+                "Character '%s' has no opening_statement — skipping",
+                char_config.name,
+            )
+            continue
+
+        entry: OpeningStatement = {
+            "type": "opening_statement",
+            "character": char_config.name,
+            "statement": char_config.opening_statement,
+        }
+        history.append(entry)
+
+        agents[char_config.name].add_to_history("assistant", char_config.opening_statement)
+
+        logger.info(
+            "Opening statement from '%s': %s",
+            char_config.name, char_config.opening_statement[:60],
+        )
+
     game_state: GameState = {
         "game_id": game_id,
         "phase": PHASE_INTERROGATION,
@@ -68,13 +88,13 @@ def create_game(
         "imposter_name": imposter_name,
         "character_info": character_info,
         "agents": agents,
-        "conversation_history": [],
+        "conversation_history": history,
         "scene_intro": scenario.scene_intro,
     }
 
     logger.info(
-        "Created game '%s' with %d questions, imposter is '%s'",
-        game_id, game_state["questions_left"], imposter_name,
+        "Created game '%s' with %d questions, %d opening statements, imposter is '%s'",
+        game_id, game_state["questions_left"], len(history), imposter_name,
     )
     return game_state
 
@@ -97,6 +117,11 @@ async def ask(
     addressee: str | None,
 ) -> AskResult:
     """Handle one player question."""
+
+    # Normalize empty addressee
+    if addressee is not None:
+        addressee = addressee.strip() or None
+
     logger.info(
         "Processing question for game '%s': addressee=%s, question=%s",
         game["game_id"], addressee, question[:50],
@@ -123,13 +148,11 @@ async def ask(
         target_agents = {addressee: agents[addressee]}
         logger.debug("Targeting question to agent: %s", addressee)
 
+    # Cross-character awareness: pass last turn's replies into context
     context: dict[str, Any] = {
         "game_id": game["game_id"],
         "conversation_history": game["conversation_history"],
     }
-
-    # For cross-character awareness, we need to get replies first, then inject them
-    # But that breaks parallel execution. Instead, we'll pass the last turn's replies.
     if game["conversation_history"]:
         last_turn = game["conversation_history"][-1]
         if last_turn["type"] == "question":
