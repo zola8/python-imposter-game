@@ -29,13 +29,22 @@ class OllamaAgent(BaseAgent):
     maintains its own conversation history, and builds a
     persona-specific system prompt.
     """
+    SAMPLING_PARAMS = {
+        "temperature": 0.4,
+        "top_p": 0.9,
+        "repeat_penalty": 1.1,
+    }
 
     # Safety limits
     MAX_HISTORY_MESSAGES = 40  # Keep context window manageable
     RESPONSE_TIMEOUT_SECONDS = 60  # LLM calls can be slow
 
-    def __init__(self, config: CharacterConfig):
-        super().__init__(config)
+    def __init__(
+        self,
+        config: CharacterConfig,
+        imposter_defense: str | None = None,
+    ):
+        super().__init__(config, imposter_defense=imposter_defense)
         self._client = get_client()
         logger.info(
             "OllamaAgent '%s' ready with model '%s'",
@@ -57,6 +66,7 @@ class OllamaAgent(BaseAgent):
                 self._client.chat(
                     model=self.config.model,
                     messages=messages,
+                    options=self.SAMPLING_PARAMS,
                 ),
                 timeout=self.RESPONSE_TIMEOUT_SECONDS,
             )
@@ -132,7 +142,6 @@ class OllamaAgent(BaseAgent):
             len(messages), self.config.name, len(history), "last_replies" in context,
         )
         return messages
-
 
     def _fallback_response(self, reason: str) -> str:
         """Return an in-character fallback when the LLM call fails.

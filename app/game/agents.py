@@ -14,12 +14,17 @@ logger = logging.getLogger(__name__)
 class BaseAgent(ABC):
     """Abstract base class for AI agents."""
 
-    def __init__(self, config: CharacterConfig):
+    def __init__(
+        self,
+        config: CharacterConfig,
+        imposter_defense: str | None = None,
+    ):
         self.config = config
+        self.imposter_defense = imposter_defense
         self.conversation_history: list[Message] = []
         logger.info(
-            "Initialized agent '%s' with role '%s' using model '%s'",
-            config.name, config.role, config.model
+            "Initialized agent '%s' (role='%s', model='%s', imposter_defense=%s)",
+            config.name, config.role, config.model, imposter_defense,
         )
 
     @abstractmethod
@@ -77,10 +82,13 @@ class AgentFactory:
     """Factory for creating agents based on configuration."""
 
     @staticmethod
-    def create_agent(config: CharacterConfig) -> BaseAgent:
+    def create_agent(
+        config: CharacterConfig,
+        imposter_defense: str | None = None,
+    ) -> BaseAgent:
         """Create an agent instance based on configuration."""
         logger.info("Creating agent for character '%s'", config.name)
 
         # Import here to avoid circular imports and allow graceful fallback
         from game.ollama_agent import OllamaAgent
-        return OllamaAgent(config)
+        return OllamaAgent(config, imposter_defense=imposter_defense)

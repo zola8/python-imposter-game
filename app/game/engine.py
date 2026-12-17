@@ -36,6 +36,8 @@ def create_game(
         logger.info("Using custom game configuration: difficulty=%s", config.difficulty)
 
     characters = _select_imposter(scenario.characters)
+    imposter_defense = config.get_imposter_defense()
+    logger.info("Imposter defense level: %s", imposter_defense)
 
     agents: dict[str, BaseAgent] = {}
     character_info: list[CharacterPublicInfo] = []
@@ -44,7 +46,12 @@ def create_game(
         if config.character_models and char_config.name in config.character_models:
             char_config.model = config.character_models[char_config.name]
 
-        agent = AgentFactory.create_agent(char_config)
+        defense_for_this_agent = imposter_defense if char_config.is_imposter else None
+
+        agent = AgentFactory.create_agent(
+            char_config,
+            imposter_defense=defense_for_this_agent,
+        )
         agents[char_config.name] = agent
 
         char_public: CharacterPublicInfo = {
@@ -205,9 +212,6 @@ def accuse(game: GameState, accused: str) -> AccuseResult:
 def public_view(game: GameState) -> dict[str, Any]:
     """Create a secret-stripped view safe to send to the client.
 
-    Args:
-        game: Full game state
-
     Returns:
         Public view without sensitive information
     """
@@ -234,6 +238,7 @@ def agent_debug_view(game: GameState) -> list[dict[str, Any]]:
             "persona": agent.config.persona,
             "behavior_style": agent.config.behavior_style,
             "is_imposter": agent.config.is_imposter,
+            "imposter_defense": agent.imposter_defense,
             "knowledge": agent.config.knowledge,
             "guilty_knowledge": agent.config.guilty_knowledge,
             "opening_statement": agent.config.opening_statement,
