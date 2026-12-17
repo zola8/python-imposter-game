@@ -17,7 +17,7 @@ from api.schemas import StartResponse
 from core.types import GameState
 from game import engine
 from game import state
-from game.scenario import default_scenario
+from game.director import generate_scenario
 
 router = APIRouter(prefix="/api/game", tags=["game"])
 
@@ -29,11 +29,12 @@ async def start_game(req: StartRequest) -> StartResponse:
     game_id = str(uuid.uuid4())
     logger.info("Starting new game: %s", game_id)
 
-    # Build scenario (later: call Director Agent here)
-    scenario = default_scenario()
+    theme = req.config.theme if req.config else "space_station"
+    scenario = await generate_scenario(theme)
 
     game = engine.create_game(game_id, scenario, req.config)
     await state.save(game_id, game)
+    logger.info("Game '%s' created with theme '%s'", game_id, scenario.theme)
 
     return StartResponse(
         game_id=game_id,

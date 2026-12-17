@@ -58,6 +58,31 @@ async def get_game_details(game_id: str) -> dict:
     }
 
 
+@router.post("/generate-scenario")
+async def test_director(theme: str = "space_station") -> dict:
+    """Test the Director Agent by generating a scenario."""
+    from game.director import generate_scenario
+
+    logger.info("Debug: testing Director Agent with theme '%s'", theme)
+    scenario = await generate_scenario(theme)
+
+    return {
+        "theme": scenario.theme,
+        "scene_intro": scenario.scene_intro,
+        "character_count": len(scenario.characters),
+        "characters": [
+            {
+                "name": c.name,
+                "role": c.role,
+                "is_imposter": c.is_imposter,
+                "knowledge_count": len(c.knowledge),
+                "opening_statement": c.opening_statement,
+            }
+            for c in scenario.characters
+        ],
+    }
+
+
 @router.get("/engine")
 async def get_engine_info() -> dict:
     """Return engine constants, default characters, and difficulty settings."""
