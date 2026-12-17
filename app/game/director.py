@@ -16,7 +16,6 @@ from game.scenario import default_scenario
 
 logger = logging.getLogger(__name__)
 
-# qwen3.5:4b / mistral:7b
 DIRECTOR_MODEL = "mistral:7b"
 DIRECTOR_TIMEOUT_SECONDS = 180
 

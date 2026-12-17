@@ -9,7 +9,6 @@ find the imposter before you run out.
 - **Backend:** FastAPI (async, fans out questions to all addressed agents in parallel)
 - **Agents:** Ollama (local LLM), one agent per character
 - **State:** in-memory dicts (swap for Redis/DynamoDB later without engine changes)
-- **Front end:** static HTML/JS served by FastAPI
 
 ## Prerequisites
 
