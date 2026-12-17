@@ -29,8 +29,9 @@ async def start_game(req: StartRequest) -> StartResponse:
     game_id = str(uuid.uuid4())
     logger.info("Starting new game: %s", game_id)
 
-    theme = req.config.theme if req.config else "space_station"
-    scenario = await generate_scenario(theme)
+    # Generate scenario using Director Agent
+    # TODO Theme is hardcoded for now — could be randomized or configured later
+    scenario = await generate_scenario("space_station")
 
     game = engine.create_game(game_id, scenario, req.config)
     await state.save(game_id, game)
