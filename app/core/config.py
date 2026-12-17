@@ -23,7 +23,6 @@ class Difficulty(str, Enum):
     """Difficulty levels affecting question budget and imposter behavior."""
     NOVICE = "novice"
     NORMAL = "normal"
-    HARD = "hard"
     EXPERT = "expert"
 
 
@@ -38,8 +37,7 @@ class DifficultySettings(BaseModel):
 DIFFICULTY_CONFIG: dict[Difficulty, DifficultySettings] = {
     Difficulty.NOVICE: DifficultySettings(questions=20, imposter_defense="weak"),
     Difficulty.NORMAL: DifficultySettings(questions=15, imposter_defense="normal"),
-    Difficulty.HARD: DifficultySettings(questions=12, imposter_defense="strong"),
-    Difficulty.EXPERT: DifficultySettings(questions=8, imposter_defense="expert"),
+    Difficulty.EXPERT: DifficultySettings(questions=10, imposter_defense="expert"),
 }
 
 
@@ -48,14 +46,6 @@ class GameConfig(BaseModel):
     difficulty: Difficulty = Field(
         default=Difficulty.NORMAL,
         description="Game difficulty level"
-    )
-    theme: str = Field(
-        default="space_station",
-        description="Game theme/scenario type"
-    )
-    character_models: dict[str, str] | None = Field(
-        default=None,
-        description="Optional model selection per character. Keys are character names."
     )
 
     def get_questions_budget(self) -> int:

@@ -18,6 +18,7 @@ from core.types import PHASE_INTERROGATION
 from core.types import QuestionTurn
 from game.agents import AgentFactory
 from game.agents import BaseAgent
+from game.model_assignment import assign_models
 from game.scenario import Scenario
 
 logger = logging.getLogger(__name__)
@@ -35,7 +36,11 @@ def create_game(
     else:
         logger.info("Using custom game configuration: difficulty=%s", config.difficulty)
 
-    characters = _select_imposter(scenario.characters)
+    # Assign models to characters (backend decides)
+    characters_with_models = assign_models(scenario.characters)
+
+    # Select imposter
+    characters = _select_imposter(characters_with_models)
     imposter_defense = config.get_imposter_defense()
     logger.info("Imposter defense level: %s", imposter_defense)
 
@@ -43,9 +48,7 @@ def create_game(
     character_info: list[CharacterPublicInfo] = []
 
     for char_config in characters:
-        if config.character_models and char_config.name in config.character_models:
-            char_config.model = config.character_models[char_config.name]
-
+        # Only the imposter gets the defense level
         defense_for_this_agent = imposter_defense if char_config.is_imposter else None
 
         agent = AgentFactory.create_agent(
@@ -60,11 +63,14 @@ def create_game(
             "opening_statement": char_config.opening_statement,
         }
         character_info.append(char_public)
-        logger.info("Created agent for character '%s'", char_config.name)
+        logger.info(
+            "Created agent for character '%s' (model=%s, is_imposter=%s)",
+            char_config.name, char_config.model, char_config.is_imposter,
+        )
 
     imposter_name = next(c.name for c in characters if c.is_imposter)
 
-    # --- Emit opening statements as history entries ---
+    # Emit opening statements as history entries
     history: list[HistoryEntry] = []
     for char_config in characters:
         if not char_config.opening_statement:
@@ -80,13 +86,7 @@ def create_game(
             "statement": char_config.opening_statement,
         }
         history.append(entry)
-
         agents[char_config.name].add_to_history("assistant", char_config.opening_statement)
-
-        logger.info(
-            "Opening statement from '%s': %s",
-            char_config.name, char_config.opening_statement[:60],
-        )
 
     game_state: GameState = {
         "game_id": game_id,
@@ -100,18 +100,18 @@ def create_game(
     }
 
     logger.info(
-        "Created game '%s' with %d questions, %d opening statements, imposter is '%s'",
-        game_id, game_state["questions_left"], len(history), imposter_name,
+        "Created game '%s' with %d questions, imposter='%s', defense=%s",
+        game_id, game_state["questions_left"], imposter_name, imposter_defense,
     )
     return game_state
 
 
 def _select_imposter(characters: list[CharacterConfig]) -> list[CharacterConfig]:
-    """Randomly assign imposter role to one character."""
-    # Clear all existing imposter flags
-    chars = [c.model_copy(update={"is_imposter": False}) for c in characters]
+    """Randomly assign imposter role to one character.
 
-    # Randomly select one
+    Clears any existing is_imposter flags first, then randomly selects one.
+    """
+    chars = [c.model_copy(update={"is_imposter": False}) for c in characters]
     imposter_idx = random.randint(0, len(chars) - 1)
     chars[imposter_idx].is_imposter = True
     logger.info("Selected imposter: %s", chars[imposter_idx].name)
@@ -124,8 +124,6 @@ async def ask(
     addressee: str | None,
 ) -> AskResult:
     """Handle one player question."""
-
-    # Normalize empty addressee
     if addressee is not None:
         addressee = addressee.strip() or None
 
@@ -142,7 +140,6 @@ async def ask(
         logger.warning("No questions left for game '%s'", game["game_id"])
         return {"replies": {}, "error": "No questions remaining"}
 
-    # Determine which agents to query
     agents: dict[str, BaseAgent] = game["agents"]
 
     if addressee is None:
@@ -161,9 +158,9 @@ async def ask(
         "conversation_history": game["conversation_history"],
     }
     if game["conversation_history"]:
-        last_turn = game["conversation_history"][-1]
-        if last_turn["type"] == "question":
-            context["last_replies"] = last_turn["replies"]
+        last_entry = game["conversation_history"][-1]
+        if last_entry["type"] == "question":
+            context["last_replies"] = last_entry["replies"]
 
     tasks = [agent.respond(question, context) for agent in target_agents.values()]
     logger.debug("Launching %d parallel agent tasks", len(tasks))
@@ -171,7 +168,6 @@ async def ask(
 
     replies: dict[str, str] = dict(zip(target_agents.keys(), responses))
 
-    # Update game state
     game["questions_left"] -= 1
 
     turn: QuestionTurn = {
@@ -210,11 +206,7 @@ def accuse(game: GameState, accused: str) -> AccuseResult:
 
 
 def public_view(game: GameState) -> dict[str, Any]:
-    """Create a secret-stripped view safe to send to the client.
-
-    Returns:
-        Public view without sensitive information
-    """
+    """Create a secret-stripped view safe to send to the client."""
     return {
         "game_id": game["game_id"],
         "phase": game["phase"],
