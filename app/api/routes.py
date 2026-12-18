@@ -39,7 +39,7 @@ async def start_game(req: StartRequest) -> StartResponse:
 
     return StartResponse(
         game_id=game_id,
-        scene=scenario.scene_intro,  # from scenario, not engine
+        scene=scenario.scene_intro,
         characters=[CharacterInfo(**c) for c in game["character_info"]],
         questions_budget=game["questions_left"],
     )

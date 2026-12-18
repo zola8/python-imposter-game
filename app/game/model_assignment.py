@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 AVAILABLE_MODELS = [
     "mistral:7b",
-    "qwen3.5:4b",
+    # "qwen3.5:4b",
 ]
 
 
